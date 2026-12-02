@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
@@ -6,6 +7,8 @@ namespace TupleAwaiterSourceGenerator.Tests;
 
 public class TupleAwaitersTests
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     // lang=c#
     const string SAMPLE_CODE = """
                                static async Task Method()
@@ -79,13 +82,13 @@ public class TupleAwaitersTests
         // Arrange
         TupleAwaiterSourceGenerator generator = new();
         var driver = CSharpGeneratorDriver.Create(generator);
-        var compilation = CSharpCompilation.Create(nameof(TupleAwaiterSourceGenerator), [CSharpSyntaxTree.ParseText(SAMPLE_CODE)]);
+        var compilation = CSharpCompilation.Create(nameof(TupleAwaiterSourceGenerator), [CSharpSyntaxTree.ParseText(SAMPLE_CODE, cancellationToken: CancellationToken)]);
 
         // Act
-        var runResult = driver.RunGenerators(compilation).GetRunResult();
+        var runResult = driver.RunGenerators(compilation, CancellationToken).GetRunResult();
         var generatedFileSyntax = runResult.GeneratedTrees.Single(t => t.FilePath.EndsWith("TupleAwaiters.g.cs"));
 
         // Assert
-        Assert.Equal(EXPECTED_GENERATED_CODE, generatedFileSyntax.GetText().ToString(), ignoreLineEndingDifferences: true);
+        Assert.Equal(EXPECTED_GENERATED_CODE, generatedFileSyntax.GetText(CancellationToken).ToString(), ignoreLineEndingDifferences: true);
     }
 }
